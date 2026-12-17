@@ -1,0 +1,10 @@
+# Generated credentials — never commit real tokens
+auth.json
+auth (1).json
+auth*.json
+auth.json.bak_*
+
+# Local test / temporary files
+.test-tmp/
+.chrome-test/
+*.log

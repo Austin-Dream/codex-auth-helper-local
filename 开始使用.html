@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex 认证助手 · 本地版</title>
+<style>
+  :root {
+    --bg: #0a100c;
+    --panel: rgba(255, 255, 255, 0.045);
+    --panel-strong: rgba(255, 255, 255, 0.075);
+    --line: rgba(255, 255, 255, 0.11);
+    --text: #eaf2eb;
+    --muted: #aab8ad;
+    --faint: #7f8e84;
+    --green: #41e08e;
+    --green-dark: #0b1d12;
+    --amber: #ffc66d;
+    --red: #ff8d8d;
+    --code-bg: rgba(0, 0, 0, 0.28);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: var(--bg);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 520px at 15% -10%, rgba(52, 197, 119, 0.20), transparent 65%),
+      radial-gradient(800px 520px at 100% 0%, rgba(49, 129, 214, 0.14), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, rgba(45, 160, 105, 0.10), transparent 65%);
+  }
+  a { color: var(--green); }
+  .wrap { width: min(1040px, calc(100% - 36px)); margin: 0 auto; padding: 46px 0 56px; }
+  .hero { padding: 10px 4px 26px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 5px 11px; font-size: 12px; color: var(--muted);
+    background: rgba(255, 255, 255, 0.035); text-decoration: none;
+  }
+  .pill-green { color: #9df3c2; border-color: rgba(65, 224, 142, 0.35); background: rgba(65, 224, 142, 0.08); }
+  h1 {
+    margin: 0 0 12px; font-size: clamp(32px, 5.2vw, 54px); line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  h1 .accent { color: var(--green); margin-left: 0.14em; }
+  .lead { margin: 0; max-width: 760px; color: var(--muted); font-size: 16px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.20);
+    backdrop-filter: blur(14px);
+    margin-top: 18px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+  .eyebrow { margin: 0 0 4px; color: var(--faint); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.3; }
+  h3 { margin: 0 0 3px; font-size: 15px; }
+  p { margin: 8px 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .fine { color: var(--faint); font-size: 12px; }
+  .steps { margin: 16px 0 4px; display: grid; gap: 14px; }
+  .step { display: flex; align-items: flex-start; gap: 12px; }
+  .step .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; flex: 0 0 auto; border-radius: 9px;
+    background: rgba(65, 224, 142, 0.12); color: var(--green);
+    font-size: 13px; font-weight: 800;
+  }
+  .step p { margin: 0; color: var(--muted); font-size: 14px; }
+  .bookmark-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+    margin: 18px 0 14px; padding: 16px;
+    border: 1px dashed rgba(255, 255, 255, 0.20);
+    border-radius: 16px; background: rgba(0, 0, 0, 0.20);
+  }
+  #bookmarklet-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--green); color: var(--green-dark);
+    font-weight: 800; text-decoration: none; padding: 12px 20px;
+    border-radius: 12px; cursor: grab;
+    box-shadow: 0 10px 34px rgba(65, 224, 142, 0.18);
+    user-select: none;
+  }
+  #bookmarklet-link:active { cursor: grabbing; }
+  .bookmark-hint { color: var(--muted); font-size: 13px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    font: inherit; font-size: 13px; font-weight: 700;
+    color: var(--text); text-decoration: none; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.055); padding: 9px 13px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.20); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--green); color: var(--green-dark); border-color: transparent; }
+  .btn.primary:hover { background: #62e9a2; }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+  code {
+    background: var(--code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 5px; padding: 1px 5px; font-size: 0.88em;
+    word-break: break-word;
+  }
+  pre {
+    margin: 12px 0 0; padding: 14px; background: #060a07;
+    border: 1px solid var(--line); border-radius: 12px;
+    max-height: 340px; overflow: auto; font-size: 12px; line-height: 1.55;
+    white-space: pre; color: #dceadf;
+  }
+  pre code { background: transparent; border: 0; padding: 0; font-size: inherit; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; user-select: none; }
+  summary:hover { color: var(--text); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid > .card { margin-top: 0; }
+  .mini-steps { margin: 12px 0; padding-left: 22px; color: var(--muted); font-size: 14px; }
+  .mini-steps li { margin: 7px 0; }
+  .path-box {
+    background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; margin: 10px 0;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px; color: #d7e7db; word-break: break-all;
+  }
+  textarea {
+    width: 100%; min-height: 150px; margin-top: 10px;
+    background: #060a07; color: #dceadf;
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+    resize: vertical; outline: none;
+  }
+  textarea:focus, input[type=file]:focus { border-color: rgba(65, 224, 142, 0.6); }
+  input[type=file] {
+    width: 100%; color: var(--muted); font: inherit; font-size: 13px;
+    background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px;
+  }
+  input[type=file]::file-selector-button {
+    font: inherit; font-size: 13px; font-weight: 700; color: var(--green-dark);
+    background: var(--green); border: 0; border-radius: 8px; padding: 7px 12px;
+    margin-right: 10px; cursor: pointer;
+  }
+  .status { margin-top: 10px; min-height: 20px; font-size: 13px; color: var(--muted); }
+  .status.ok { color: #8ff0ba; }
+  .status.error { color: var(--red); }
+  .result {
+    margin-top: 14px; padding: 14px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: rgba(0, 0, 0, 0.16);
+  }
+  .result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .result-grid > div {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03); min-width: 0;
+  }
+  .result-grid span { color: var(--faint); font-size: 11px; }
+  .result-grid b { font-size: 13px; overflow-wrap: anywhere; }
+  .check-list { display: grid; gap: 0; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .check-row { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 9px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 13px; }
+  .check-row:last-child { border-bottom: 0; }
+  .check-row span { color: var(--muted); flex: 0 0 auto; }
+  .check-row b { text-align: right; font-weight: 700; overflow-wrap: anywhere; }
+  .check-ok { color: #8ff0ba; }
+  .check-warn { color: var(--amber); }
+  .check-bad { color: var(--red); }
+  .warn-card { border-color: rgba(255, 198, 109, 0.30); background: rgba(255, 198, 109, 0.055); }
+  .warn-card h2 { color: #ffd79e; }
+  .warn-card .eyebrow { color: #b99663; }
+  blockquote {
+    margin: 12px 0; padding: 11px 14px;
+    border-left: 3px solid rgba(255, 198, 109, 0.55);
+    background: rgba(0, 0, 0, 0.18); border-radius: 0 10px 10px 0;
+    color: #f4ddb8; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px; overflow-wrap: anywhere;
+  }
+  ul.checks { list-style: none; padding: 0; margin: 12px 0 0; }
+  ul.checks li { position: relative; padding-left: 20px; margin: 8px 0; color: var(--muted); font-size: 14px; }
+  ul.checks li::before { content: ""; position: absolute; left: 2px; top: 0.68em; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  footer { margin-top: 26px; padding: 0 4px; color: var(--faint); font-size: 12px; }
+  footer p { margin: 6px 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 18px);
+    opacity: 0; pointer-events: none; z-index: 9999;
+    background: #14261a; color: #dff7e7; border: 1px solid rgba(65, 224, 142, 0.35);
+    border-radius: 999px; padding: 9px 15px; font-size: 13px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    max-width: calc(100vw - 32px);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hidden { display: none !important; }
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: 1fr; }
+    .result-grid { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+    .wrap { padding-top: 28px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="badge-row">
+      <span class="pill">GitHub 开源插件本地化</span>
+      <span class="pill pill-green">100% 本地处理</span>
+      <span class="pill">无需注册任何账号</span>
+      <a class="pill" href="https://github.com/Austin-Dream" target="_blank" rel="noopener">Austin-Dream 维护</a>
+    </div>
+    <h1>Codex 认证助手 <span class="accent">本地版</span></h1>
+    <p class="lead">把已经登录的 ChatGPT 网页会话，变成本机 Codex 使用的 <code>auth.json</code>。所有转换都在你自己的浏览器里完成，不经过任何第三方服务器。</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#quick-start">开始使用</a>
+      <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">打开 ChatGPT</a>
+    </div>
+  </header>
+
+  <section class="card" id="quick-start">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">最快方式 · 免安装</p>
+        <h2>三步生成 auth.json</h2>
+      </div>
+      <span class="pill pill-green">推荐</span>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="num">1</span>
+        <div>
+          <h3>把按钮拖到书签栏</h3>
+          <p>把下面的绿色按钮拖进浏览器书签栏。拖不动的话，点“复制书签链接”，然后手动新建一个书签，把链接粘贴到网址栏。</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <div>
+          <h3>打开并登录 ChatGPT</h3>
+          <p>在当前浏览器登录 <a href="https://chatgpt.com/" target="_blank" rel="noopener">chatgpt.com</a>，保持页面打开。</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <div>
+          <h3>点一下书签，保存 auth.json</h3>
+          <p>页面右下角会出现面板。确认账号、计划后点“保存 auth.json”，再把文件放到 Codex 配置目录。</p>
+        </div>
+      </div>
+    </div>
+    <div class="bookmark-row">
+      <a id="bookmarklet-link" href="#" draggable="true">🔐 Codex 认证助手</a>
+      <div class="bookmark-hint">把按钮拖到书签栏，然后到 chatgpt.com 点击它。</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="copy-bookmarklet" type="button">复制书签链接</button>
+      <button class="btn" id="copy-console" type="button">复制控制台脚本</button>
+      <a class="btn" href="https://chatgpt.com/api/auth/session" target="_blank" rel="noopener">打开 session 接口（备用）</a>
+    </div>
+    <p class="fine">控制台方式：在 chatgpt.com 按 F12 打开开发者工具，切到 Console，粘贴脚本并回车。粘贴前请确认你信任这段脚本；源码就在下面。</p>
+    <details>
+      <summary>查看书签脚本源码（本地、可审计）</summary>
+      <pre><code id="bookmarklet-source-view"></code></pre>
+    </details>
+  </section>
+
+  <section class="card" id="manual">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">备用方式 · 不装扩展、不建书签</p>
+        <h2>粘贴 session JSON 生成</h2>
+      </div>
+    </div>
+    <ol class="mini-steps">
+      <li>在新标签页打开 <code>https://chatgpt.com/api/auth/session</code>（当前浏览器需已登录 ChatGPT）。</li>
+      <li>全选页面内容并复制（是一段 JSON）。</li>
+      <li>粘贴到下面，点击“生成 auth.json”。</li>
+    </ol>
+    <textarea id="session-json" spellcheck="false" placeholder='{"accessToken":"eyJ...","sessionToken":"...","expires":"...","user":{...},"account":{...}}'></textarea>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-generate" type="button">生成 auth.json</button>
+      <button class="btn" id="btn-clear-session" type="button">清空</button>
+    </div>
+    <div id="manual-status" class="status"></div>
+    <div id="manual-result" class="result hidden">
+      <div class="result-grid">
+        <div><span>账号</span><b id="res-email"></b></div>
+        <div><span>计划</span><b id="res-plan"></b></div>
+        <div><span>令牌到期</span><b id="res-exp"></b></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-save-generated" type="button">保存 / 下载 auth.json</button>
+        <button class="btn" id="btn-copy-generated" type="button">复制 auth.json</button>
+      </div>
+      <details>
+        <summary>查看生成的 JSON（包含登录凭证，请勿分享）</summary>
+        <pre><code id="generated-json-view"></code></pre>
+      </details>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <p class="eyebrow">原版方式</p>
+      <h2>本地加载 Chrome 扩展</h2>
+      <p class="muted">本文件夹里的 <code>extension\</code> 是 GitHub 上游插件的完整文件，与仓库内容一致，没有改写。</p>
+      <ol class="mini-steps">
+        <li>Chrome 地址栏输入 <code>chrome://extensions/</code>（Edge 用 <code>edge://extensions/</code>）并回车。</li>
+        <li>打开右上角的“开发者模式”。</li>
+        <li>点“加载已解压的扩展程序”，选择本包的 <code>extension</code> 文件夹（里面直接有 <code>manifest.json</code>）。</li>
+        <li>在浏览器工具栏固定“Codex认证助手”，打开 ChatGPT 页面后点击它。</li>
+      </ol>
+      <div class="path-box" id="extension-path">正在计算本机扩展路径…</div>
+      <div class="btn-row">
+        <button class="btn" id="copy-extension-path" type="button">复制 extension 路径</button>
+        <button class="btn" id="copy-extension-url" type="button">复制扩展管理地址</button>
+      </div>
+      <p class="fine">Chrome 重启后可能提示“停用开发者模式扩展程序”，选择保留/关闭提示即可。这是本地加载未上架扩展的正常提示。</p>
+    </section>
+
+    <section class="card">
+      <p class="eyebrow">收尾</p>
+      <h2>把 auth.json 交给 Codex</h2>
+      <p class="muted">Codex 在 Windows 上读取：</p>
+      <div class="path-box">%USERPROFILE%\.codex\auth.json</div>
+      <p class="muted">最简单：双击本文件夹里的 <code>安装auth.json到Codex.bat</code>，选择刚导出的 auth.json。它会先备份旧的 auth.json，再覆盖安装。</p>
+      <p class="muted">手动方式：按 <code>Win + R</code>，输入 <code>%USERPROFILE%\.codex</code> 打开目录，把 auth.json 放进去，然后重启 Codex。</p>
+      <div class="btn-row">
+        <button class="btn" id="copy-codex-path" type="button">复制 Codex 配置路径</button>
+      </div>
+      <p class="fine">需要电脑上已经安装 Codex 客户端或 CLI。本机如果还没有 <code>.codex</code> 目录，安装助手会自动创建。</p>
+    </section>
+  </div>
+
+  <section class="card" id="check">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">自检</p>
+        <h2>检查一份 auth.json</h2>
+      </div>
+    </div>
+    <p class="muted">选择刚下载的 auth.json，本页只会用浏览器本地读取并解析，显示账号、计划、到期时间与关键字段。文件不会被上传到任何地方。</p>
+    <input type="file" id="auth-file" accept=".json,application/json">
+    <div id="file-result" class="status"></div>
+  </section>
+
+  <section class="card warn-card">
+    <p class="eyebrow">先看这里</p>
+    <h2>已知限制：无法获得真正的 refresh_token</h2>
+    <p>浏览器里能取得的是 ChatGPT 网页会话的 <code>access_token</code>，不是 OpenAI OAuth 的 <code>refresh_token</code>。Codex 大约 8 天后（或令牌到期时）会尝试刷新，然后可能提示：</p>
+    <blockquote>Your access token could not be refreshed. Please log out and sign in again.</blockquote>
+    <ul class="checks">
+      <li><b>短期可用：</b>在令牌有效期内（通常数天到约 10 天，以令牌实际到期时间为准）可以使用。</li>
+      <li><b>到期怎么办：</b>重新登录 ChatGPT → 重新导出 auth.json → 覆盖旧文件即可。不要因为刷新失败而删除账号或反复重装 Codex。</li>
+      <li><b>长期稳定：</b>只有走官方 OAuth 登录流程拿到的凭证才带真正可刷新的 refresh_token；这通常需要完成官方要求的验证流程。</li>
+      <li><b>本工具不修改这条限制：</b>它只是把原插件的导出过程本地化。GitHub 上游仓库的 issue 里也大量反馈过这个问题。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">安全</p>
+        <h2>数据边界</h2>
+      </div>
+    </div>
+    <ul class="checks">
+      <li>本页面是离线 HTML，没有引入任何第三方 CDN、统计脚本、字体或图片资源。</li>
+      <li>书签版只在 chatgpt.com 的同源接口读取会话，然后把结果拼成 JSON 交给你保存。</li>
+      <li>“粘贴 session JSON”方式的内容只存在于当前页面内存里，刷新或关闭页面即清空。</li>
+      <li>生成的 auth.json 等同于登录凭证，不要发给任何人，也不要上传到网盘、仓库或聊天软件。</li>
+      <li>使用完成后，建议删除浏览器“下载”目录中多余的 auth.json 副本。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p><strong>GitHub 仓库：</strong><a href="https://github.com/Austin-Dream/codex-auth-helper-local" target="_blank" rel="noopener">Austin-Dream/codex-auth-helper-local</a></p>
+    <p>本地版 v1.0 · 本地维护 <a href="https://github.com/Austin-Dream" target="_blank" rel="noopener">Austin-Dream</a> · 基于上游 <a href="https://github.com/zhishile/codex-auth-helper" target="_blank" rel="noopener">zhishile/codex-auth-helper</a>（commit 6325382，扩展 v1.1.0）。书签化思路参考 <a href="https://github.com/chengchengking/codex-" target="_blank" rel="noopener">chengchengking/codex-</a>（Unlicense）。</p>
+    <p>非 OpenAI 官方工具，与上游作者无隶属关系。上游 README 声明 MIT，但上游仓库未提供 LICENSE 文件；本目录附带了 <a href="LICENSE">LICENSE</a> 与 <a href="NOTICE.md">NOTICE.md</a> 保留署名，请勿删除。</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script type="text/plain" id="bookmarklet-source">/* Codex 认证助手 · 本地版书签脚本
+ *
+ * 用法：在已登录 ChatGPT 的 https://chatgpt.com 页面执行。
+ * 只请求同源的 /api/auth/session，不在本机之外保存任何数据。
+ *
+ * 生成 auth.json 的字段与上游插件 zhishile/codex-auth-helper
+ * （extension/popup/popup.js 的 generateCodexAuthJson）保持一致。
+ */
+(function () {
+  "use strict";
+
+  var HOST = "chatgpt.com";
+  var PANEL_ID = "cah-panel";
+  var STYLE_ID = "cah-style";
+  var countdownTimer = null;
+
+  if (location.hostname !== HOST) {
+    alert("请先打开并登录 https://chatgpt.com，再点击这个书签。");
+    return;
+  }
+
+  if (document.getElementById(PANEL_ID)) {
+    return;
+  }
+
+  ensureStyle();
+  var panel = document.createElement("div");
+  panel.id = PANEL_ID;
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Codex 认证助手");
+  document.body.appendChild(panel);
+  showLoading(panel);
+
+  var controller = new AbortController();
+  var timeout = setTimeout(function () {
+    controller.abort();
+  }, 20000);
+
+  fetch("https://chatgpt.com/api/auth/session", {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+    signal: controller.signal,
+    headers: {
+      "Cache-Control": "no-cache",
+      "Pragma": "no-cache"
+    }
+  })
+    .then(function (response) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("UNAUTHORIZED");
+      }
+      if (!response.ok) {
+        throw new Error("HTTP_" + response.status);
+      }
+      return response.json();
+    })
+    .then(function (session) {
+      clearTimeout(timeout);
+      if (!session || !session.accessToken) {
+        throw new Error("TOKEN_EMPTY");
+      }
+      renderPanel(panel, session);
+    })
+    .catch(function (error) {
+      clearTimeout(timeout);
+      showError(panel, error);
+    });
+
+  function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) {
+      return;
+    }
+    var style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = [
+      "#cah-panel{position:fixed;right:24px;bottom:24px;width:364px;max-width:calc(100vw - 32px);z-index:2147483647;background:#fff;color:#17201a;border:1px solid #d8e0d8;border-radius:16px;box-shadow:0 24px 80px rgba(21,23,19,.28);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;font-size:13px;line-height:1.5;padding:18px;box-sizing:border-box;text-align:left;color-scheme:light}",
+      "#cah-panel *{box-sizing:border-box}",
+      "#cah-panel button{font-family:inherit;font-size:13px;line-height:1.2;border:0;cursor:pointer;margin:0}",
+      "#cah-panel code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;background:#f0f4ef;border-radius:4px;padding:1px 4px;word-break:break-all}",
+      "#cah-panel .cah-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e6ece4;padding-bottom:12px;margin-bottom:14px}",
+      "#cah-panel .cah-title{font-size:15px;font-weight:800;color:#101710;letter-spacing:.01em}",
+      "#cah-panel .cah-sub{font-size:11px;color:#7a847b;margin-top:2px}",
+      "#cah-panel .cah-close{width:28px;height:28px;border-radius:8px;background:#f0f4ef;color:#4c574e;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 auto}",
+      "#cah-panel .cah-close:hover{background:#e4ebe1}",
+      "#cah-panel .cah-loading{display:flex;align-items:center;gap:10px;padding:6px 2px;color:#4c574e;font-size:13px}",
+      "#cah-panel .cah-spinner{width:16px;height:16px;border-radius:50%;border:2px solid #d8e0d8;border-top-color:#178a4b;display:inline-block;animation:cah-spin .8s linear infinite;flex:0 0 auto}",
+      "@keyframes cah-spin{to{transform:rotate(360deg)}}",
+      "#cah-panel .cah-error{color:#a12b2b;font-size:13px;line-height:1.6;border:1px solid #f1c9c9;background:#fff7f7;border-radius:10px;padding:12px;word-break:break-word}",
+      "#cah-panel .cah-profile{display:flex;align-items:center;gap:10px;margin-bottom:14px}",
+      "#cah-panel .cah-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#1d8f5a,#78d6a7);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden}",
+      "#cah-panel .cah-user{min-width:0;flex:1 1 auto}",
+      "#cah-panel .cah-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#cah-panel .cah-email{font-size:11px;color:#7a847b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#cah-panel .cah-plan{font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:4px 8px;background:#eef3ed;color:#4c574e;flex:0 0 auto}",
+      "#cah-panel .cah-plan.cah-paid{background:#e9f8ef;color:#177a45}",
+      "#cah-panel .cah-rows{border:1px solid #e6ece4;border-radius:10px;overflow:hidden;margin-bottom:12px}",
+      "#cah-panel .cah-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 11px;border-bottom:1px solid #eef3ed;font-size:12px}",
+      "#cah-panel .cah-row:last-child{border-bottom:0}",
+      "#cah-panel .cah-row span:first-child{color:#7a847b;flex:0 0 auto}",
+      "#cah-panel .cah-row span:last-child{font-weight:700;text-align:right;word-break:break-word}",
+      "#cah-panel .cah-ok{color:#178a4b}",
+      "#cah-panel .cah-danger{color:#b23b3b}",
+      "#cah-panel .cah-warn{font-size:11px;line-height:1.55;color:#805a19;background:#fff9ec;border:1px solid #f1dfb8;border-radius:10px;padding:9px 11px;margin-bottom:12px}",
+      "#cah-panel .cah-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
+      "#cah-panel .cah-btn{min-height:38px;border-radius:9px;background:#17201a;color:#fff;font-weight:800;padding:0 12px}",
+      "#cah-panel .cah-btn:hover{background:#243027}",
+      "#cah-panel .cah-btn.cah-secondary{background:#fff;color:#17201a;border:1px solid #d8e0d8}",
+      "#cah-panel .cah-btn.cah-secondary:hover{background:#f5f8f4}",
+      "#cah-panel .cah-note{margin-top:10px;color:#7a847b;font-size:11px;line-height:1.55}",
+      "#cah-panel .cah-status{margin-top:8px;min-height:16px;font-size:11px;line-height:1.4;color:#178a4b;font-weight:700}",
+      "#cah-panel .cah-status.cah-bad{color:#b23b3b}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function bindClose(target) {
+    var close = target.querySelector("#cah-close");
+    if (close) {
+      close.addEventListener("click", closePanel);
+    }
+  }
+
+  function closePanel() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+    var p = document.getElementById(PANEL_ID);
+    if (p) {
+      p.remove();
+    }
+    var s = document.getElementById(STYLE_ID);
+    if (s) {
+      s.remove();
+    }
+  }
+
+  function showLoading(target) {
+    target.innerHTML = [
+      '<div class="cah-head">',
+      '  <div><div class="cah-title">Codex 认证助手</div><div class="cah-sub">本地版 · Austin-Dream 维护</div></div>',
+      '  <button type="button" class="cah-close" id="cah-close" aria-label="关闭">×</button>',
+      "</div>",
+      '<div class="cah-loading"><span class="cah-spinner"></span><span>正在读取 ChatGPT 会话…</span></div>'
+    ].join("");
+    bindClose(target);
+  }
+
+  function showError(target, error) {
+    var message = "读取失败，请确认已在当前浏览器登录 ChatGPT，然后刷新页面重试。";
+    if (error && error.message === "UNAUTHORIZED") {
+      message = "当前 ChatGPT 页面未登录，请先登录后再试。";
+    } else if (error && error.message === "TOKEN_EMPTY") {
+      message = "没有读取到 accessToken。请确认当前账号已正常登录 ChatGPT。";
+    } else if (error && error.name === "AbortError") {
+      message = "读取会话超时，请刷新 ChatGPT 页面后重试。";
+    } else if (error && error.message && error.message.indexOf("HTTP_") === 0) {
+      message = "会话接口返回异常（" + error.message.slice(5) + "），请稍后重试。";
+    } else if (error && error.message) {
+      message = "读取失败：" + error.message;
+    }
+    target.innerHTML = [
+      '<div class="cah-head">',
+      '  <div><div class="cah-title">Codex 认证助手</div><div class="cah-sub">本地版 · Austin-Dream 维护</div></div>',
+      '  <button type="button" class="cah-close" id="cah-close" aria-label="关闭">×</button>',
+      "</div>",
+      '<div class="cah-error" id="cah-error-text"></div>'
+    ].join("");
+    target.querySelector("#cah-error-text").textContent = message;
+    bindClose(target);
+  }
+
+  function base64UrlEncode(value) {
+    var bytes = new TextEncoder().encode(JSON.stringify(value));
+    var binary = "";
+    for (var i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  }
+
+  // 与上游插件 popup.js 的 generateCodexAuthJson() 保持一致。
+  function generateCodexAuthJson(session) {
+    var accountId = (session.account && session.account.id) || "";
+    var email = (session.user && session.user.email) || "";
+    var planType = (session.account && session.account.planType) || "free";
+    var userId = (session.user && session.user.id) || "";
+    var iat = Math.floor(Date.now() / 1000);
+    var exp = session.expires
+      ? Math.floor(new Date(session.expires).getTime() / 1000)
+      : iat + 30 * 24 * 3600;
+
+    var jwtHeader = { alg: "none", typ: "JWT", cpa_synthetic: true };
+    var jwtPayload = {
+      iat: iat,
+      exp: exp,
+      "https://api.openai.com/auth": {
+        chatgpt_account_id: accountId,
+        chatgpt_plan_type: planType,
+        chatgpt_user_id: userId,
+        user_id: userId
+      },
+      email: email
+    };
+
+    var authConfig = {
+      auth_mode: "chatgpt",
+      OPENAI_API_KEY: null,
+      tokens: {
+        id_token: base64UrlEncode(jwtHeader) + "." + base64UrlEncode(jwtPayload) + ".synthetic",
+        access_token: session.accessToken,
+        refresh_token: session.sessionToken || "placeholder",
+        account_id: accountId
+      },
+      last_refresh: new Date().toISOString()
+    };
+
+    return JSON.stringify(authConfig, null, 2);
+  }
+
+  function decodeJwtPayload(token) {
+    try {
+      var parts = String(token).split(".");
+      if (parts.length < 2) {
+        return null;
+      }
+      var base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (base64.length % 4) {
+        base64 += "=";
+      }
+      var binary = atob(base64);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function pad(value) {
+    return String(value).padStart(2, "0");
+  }
+
+  function formatLocalDate(date) {
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+      " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+  }
+
+  function formatRemaining(ms) {
+    if (ms <= 0) {
+      return "已过期";
+    }
+    var days = Math.floor(ms / 86400000);
+    var hours = Math.floor((ms % 86400000) / 3600000);
+    var minutes = Math.floor((ms % 3600000) / 60000);
+    var seconds = Math.floor((ms % 60000) / 1000);
+    if (days > 0) {
+      return days + "天 " + hours + "时 " + minutes + "分";
+    }
+    if (hours > 0) {
+      return hours + "时 " + minutes + "分 " + seconds + "秒";
+    }
+    return minutes + "分 " + seconds + "秒";
+  }
+
+  function sessionExpiry(session) {
+    if (session.expires) {
+      var fromSession = new Date(session.expires);
+      if (!isNaN(fromSession.getTime())) {
+        return fromSession;
+      }
+    }
+    var payload = decodeJwtPayload(session.accessToken);
+    if (payload && payload.exp) {
+      var fromToken = new Date(payload.exp * 1000);
+      if (!isNaN(fromToken.getTime())) {
+        return fromToken;
+      }
+    }
+    return null;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return copyByTextarea(text);
+      });
+    }
+    return copyByTextarea(text);
+  }
+
+  function copyByTextarea(text) {
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.setAttribute("data-cah-copy", "1");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
+      ta.remove();
+      if (ok) {
+        resolve();
+      } else {
+        reject(new Error("copy_failed"));
+      }
+    });
+  }
+
+  function renderPanel(target, session) {
+    var authJsonString = generateCodexAuthJson(session);
+    var user = session.user || {};
+    var account = session.account || {};
+    var planType = String(account.planType || "free");
+    var planUpper = planType.toUpperCase();
+    var displayName = user.name || "ChatGPT 用户";
+    var displayEmail = user.email || "未绑定邮箱";
+    var initial = (user.name || user.email || "C").trim().charAt(0).toUpperCase();
+    var expiresAt = sessionExpiry(session);
+
+    target.innerHTML = [
+      '<div class="cah-head">',
+      '  <div><div class="cah-title">Codex 认证助手</div><div class="cah-sub">本地版 · Austin-Dream 维护</div></div>',
+      '  <button type="button" class="cah-close" id="cah-close" aria-label="关闭">×</button>',
+      "</div>",
+      '<div class="cah-profile">',
+      '  <div class="cah-avatar" id="cah-avatar"></div>',
+      '  <div class="cah-user"><div class="cah-name" id="cah-name"></div><div class="cah-email" id="cah-email"></div></div>',
+      '  <div class="cah-plan" id="cah-plan"></div>',
+      "</div>",
+      '<div class="cah-rows">',
+      '  <div class="cah-row"><span>状态</span><span class="cah-ok">本地生成完成</span></div>',
+      '  <div class="cah-row"><span>令牌到期</span><span id="cah-exp"></span></div>',
+      '  <div class="cah-row"><span>剩余时间</span><span id="cah-countdown"></span></div>',
+      "</div>",
+      '<div class="cah-warn">网页会话里只有 access_token，没有真正的 refresh_token。Codex 大约 8 天后（或令牌到期时）会尝试刷新并失败；届时重新导出一次覆盖即可。长期使用请走官方登录。</div>',
+      '<div class="cah-actions">',
+      '  <button type="button" class="cah-btn" id="cah-save">保存 auth.json</button>',
+      '  <button type="button" class="cah-btn cah-secondary" id="cah-copy">复制配置</button>',
+      "</div>",
+      '<div class="cah-note">保存后放到 <code>%USERPROFILE%\\.codex\\auth.json</code>（Windows）。若没有弹出保存窗口，会自动下载到下载目录。</div>',
+      '<div class="cah-status" id="cah-status"></div>'
+    ].join("");
+
+    target.querySelector("#cah-avatar").textContent = initial;
+    target.querySelector("#cah-name").textContent = displayName;
+    target.querySelector("#cah-email").textContent = displayEmail;
+    var planEl = target.querySelector("#cah-plan");
+    planEl.textContent = planUpper;
+    planEl.classList.add(/^(plus|pro|team|business|enterprise)$/i.test(planType) ? "cah-paid" : "cah-free");
+
+    var expEl = target.querySelector("#cah-exp");
+    var countdownEl = target.querySelector("#cah-countdown");
+    if (expiresAt) {
+      expEl.textContent = formatLocalDate(expiresAt);
+      countdownEl.textContent = formatRemaining(expiresAt.getTime() - Date.now());
+      countdownTimer = setInterval(function () {
+        var remaining = expiresAt.getTime() - Date.now();
+        countdownEl.textContent = formatRemaining(remaining);
+        if (remaining <= 0) {
+          countdownEl.classList.add("cah-danger");
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+      }, 1000);
+    } else {
+      expEl.textContent = "未知";
+      countdownEl.textContent = "未知";
+    }
+
+    var statusEl = target.querySelector("#cah-status");
+    function setStatus(message, bad) {
+      statusEl.textContent = message;
+      statusEl.className = "cah-status" + (bad ? " cah-bad" : "");
+    }
+
+    bindClose(target);
+
+    target.querySelector("#cah-copy").addEventListener("click", function () {
+      copyText(authJsonString)
+        .then(function () {
+          setStatus("已复制 auth.json 的全部内容");
+        })
+        .catch(function () {
+          setStatus("复制失败，请改用“保存 auth.json”", true);
+        });
+    });
+
+    target.querySelector("#cah-save").addEventListener("click", function () {
+      saveAuthJson(authJsonString, setStatus);
+    });
+  }
+
+  function saveAuthJson(text, setStatus) {
+    function downloadFallback() {
+      try {
+        var blob = new Blob([text], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "auth.json";
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 60000);
+        setStatus("已开始下载 auth.json");
+      } catch (error) {
+        setStatus("保存失败，请改用“复制配置”", true);
+      }
+    }
+
+    if (window.showSaveFilePicker) {
+      try {
+        window.showSaveFilePicker({
+          suggestedName: "auth.json",
+          types: [{ description: "JSON 文件", accept: { "application/json": [".json"] } }]
+        }).then(function (handle) {
+          return handle.createWritable().then(function (writable) {
+            return writable.write(text).then(function () {
+              return writable.close();
+            });
+          });
+        }).then(function () {
+          setStatus("已保存 auth.json");
+        }).catch(function (error) {
+          if (error && error.name === "AbortError") {
+            setStatus("已取消保存");
+            return;
+          }
+          downloadFallback();
+        });
+      } catch (error) {
+        downloadFallback();
+      }
+      return;
+    }
+
+    downloadFallback();
+  }
+})();</script>
+<script>
+(function () {
+  "use strict";
+
+  var toastTimer = null;
+  var bookmarkletSource = document.getElementById("bookmarklet-source").textContent.trim();
+  var bookmarkletHref = "javascript:" + encodeURIComponent(bookmarkletSource);
+  var bookmarkletLink = document.getElementById("bookmarklet-link");
+  var generatedAuthJson = "";
+
+  document.getElementById("bookmarklet-source-view").textContent = bookmarkletSource;
+  bookmarkletLink.href = bookmarkletHref;
+  bookmarkletLink.addEventListener("click", function (event) {
+    event.preventDefault();
+    notify("请把这个按钮拖到书签栏；或先复制书签链接，再手动新建书签。");
+  });
+
+  function notify(message) {
+    var toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("show");
+      toastTimer = null;
+    }, 2400);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return copyByTextarea(text);
+      });
+    }
+    return copyByTextarea(text);
+  }
+
+  function copyByTextarea(text) {
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
+      ta.remove();
+      if (ok) {
+        resolve();
+      } else {
+        reject(new Error("copy_failed"));
+      }
+    });
+  }
+
+  function copyWithNotice(text, successMessage, button) {
+    copyText(text).then(function () {
+      notify(successMessage);
+      if (button) {
+        var oldText = button.textContent;
+        button.textContent = "已复制 ✓";
+        setTimeout(function () { button.textContent = oldText; }, 1600);
+      }
+    }).catch(function () {
+      notify("复制失败，请手动选中复制");
+    });
+  }
+
+  function localDirectory() {
+    if (location.protocol !== "file:") {
+      return "";
+    }
+    try {
+      var path = decodeURIComponent(location.pathname);
+      path = path.replace(/^\/([A-Za-z]:)/, "$1").replace(/\//g, "\\");
+      var index = path.lastIndexOf("\\");
+      return index >= 0 ? path.slice(0, index) : path;
+    } catch (error) {
+      return "";
+    }
+  }
+
+  var dir = localDirectory();
+  var extensionPath = dir ? dir + "\\extension" : "extension";
+  document.getElementById("extension-path").textContent = extensionPath;
+
+  document.getElementById("copy-bookmarklet").addEventListener("click", function () {
+    copyWithNotice(bookmarkletHref, "书签链接已复制（以 javascript: 开头）", this);
+  });
+
+  document.getElementById("copy-console").addEventListener("click", function () {
+    copyWithNotice(bookmarkletSource, "控制台脚本已复制", this);
+  });
+
+  document.getElementById("copy-extension-path").addEventListener("click", function () {
+    copyWithNotice(extensionPath, "extension 文件夹路径已复制", this);
+  });
+
+  document.getElementById("copy-extension-url").addEventListener("click", function () {
+    copyWithNotice("chrome://extensions/", "扩展管理地址已复制", this);
+  });
+
+  document.getElementById("copy-codex-path").addEventListener("click", function () {
+    copyWithNotice("%USERPROFILE%\\.codex\\auth.json", "Codex 配置路径已复制", this);
+  });
+
+  function setStatus(element, message, type) {
+    element.textContent = message;
+    element.className = "status" + (type ? " " + type : "");
+  }
+
+  function base64UrlEncode(value) {
+    var bytes = new TextEncoder().encode(JSON.stringify(value));
+    var binary = "";
+    for (var i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  }
+
+  function generateCodexAuthJson(session) {
+    var accountId = (session.account && session.account.id) || "";
+    var email = (session.user && session.user.email) || "";
+    var planType = (session.account && session.account.planType) || "free";
+    var userId = (session.user && session.user.id) || "";
+    var iat = Math.floor(Date.now() / 1000);
+    var exp = session.expires
+      ? Math.floor(new Date(session.expires).getTime() / 1000)
+      : iat + 30 * 24 * 3600;
+
+    var jwtHeader = { alg: "none", typ: "JWT", cpa_synthetic: true };
+    var jwtPayload = {
+      iat: iat,
+      exp: exp,
+      "https://api.openai.com/auth": {
+        chatgpt_account_id: accountId,
+        chatgpt_plan_type: planType,
+        chatgpt_user_id: userId,
+        user_id: userId
+      },
+      email: email
+    };
+
+    return {
+      auth_mode: "chatgpt",
+      OPENAI_API_KEY: null,
+      tokens: {
+        id_token: base64UrlEncode(jwtHeader) + "." + base64UrlEncode(jwtPayload) + ".synthetic",
+        access_token: session.accessToken,
+        refresh_token: session.sessionToken || "placeholder",
+        account_id: accountId
+      },
+      last_refresh: new Date().toISOString()
+    };
+  }
+
+  function decodeJwtPayload(token) {
+    try {
+      var parts = String(token).split(".");
+      if (parts.length < 2) {
+        return null;
+      }
+      var base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (base64.length % 4) {
+        base64 += "=";
+      }
+      var binary = atob(base64);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function pad(value) {
+    return String(value).padStart(2, "0");
+  }
+
+  function formatLocalDate(date) {
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+      " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+  }
+
+  function expiryDateFromSession(session) {
+    if (session && session.expires) {
+      var fromSession = new Date(session.expires);
+      if (!isNaN(fromSession.getTime())) {
+        return fromSession;
+      }
+    }
+    if (session && session.accessToken) {
+      var payload = decodeJwtPayload(session.accessToken);
+      if (payload && payload.exp) {
+        var fromToken = new Date(payload.exp * 1000);
+        if (!isNaN(fromToken.getTime())) {
+          return fromToken;
+        }
+      }
+    }
+    return null;
+  }
+
+  document.getElementById("btn-generate").addEventListener("click", function () {
+    var textarea = document.getElementById("session-json");
+    var statusEl = document.getElementById("manual-status");
+    var resultEl = document.getElementById("manual-result");
+    var raw = textarea.value.trim();
+    if (!raw) {
+      setStatus(statusEl, "请先粘贴 session JSON。", "error");
+      return;
+    }
+    var session;
+    try {
+      session = JSON.parse(raw);
+    } catch (error) {
+      setStatus(statusEl, "不是有效的 JSON，请确认复制的是 https://chatgpt.com/api/auth/session 的完整返回内容。", "error");
+      return;
+    }
+    if (!session || typeof session !== "object" || !session.accessToken) {
+      setStatus(statusEl, "这段 JSON 里没有 accessToken。请确认当前浏览器已登录 ChatGPT，并且复制的是 session 接口的返回内容。", "error");
+      return;
+    }
+    var auth = generateCodexAuthJson(session);
+    generatedAuthJson = JSON.stringify(auth, null, 2);
+    var expiresAt = expiryDateFromSession(session);
+    document.getElementById("res-email").textContent = (session.user && session.user.email) || "未绑定邮箱";
+    document.getElementById("res-plan").textContent = String((session.account && session.account.planType) || "free").toUpperCase();
+    document.getElementById("res-exp").textContent = expiresAt ? formatLocalDate(expiresAt) : "未知";
+    document.getElementById("generated-json-view").textContent = generatedAuthJson;
+    resultEl.classList.remove("hidden");
+    setStatus(statusEl, "已生成。请点击“保存 / 下载 auth.json”。", "ok");
+  });
+
+  document.getElementById("btn-clear-session").addEventListener("click", function () {
+    document.getElementById("session-json").value = "";
+    document.getElementById("manual-result").classList.add("hidden");
+    document.getElementById("generated-json-view").textContent = "";
+    document.getElementById("manual-status").textContent = "";
+    document.getElementById("manual-status").className = "status";
+    generatedAuthJson = "";
+  });
+
+  document.getElementById("btn-copy-generated").addEventListener("click", function () {
+    if (!generatedAuthJson) {
+      return;
+    }
+    copyWithNotice(generatedAuthJson, "auth.json 内容已复制", this);
+  });
+
+  function downloadText(text, filename) {
+    var blob = new Blob([text], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+
+  document.getElementById("btn-save-generated").addEventListener("click", function () {
+    if (!generatedAuthJson) {
+      return;
+    }
+    var statusEl = document.getElementById("manual-status");
+    if (window.showSaveFilePicker) {
+      try {
+        window.showSaveFilePicker({
+          suggestedName: "auth.json",
+          types: [{ description: "JSON 文件", accept: { "application/json": [".json"] } }]
+        }).then(function (handle) {
+          return handle.createWritable().then(function (writable) {
+            return writable.write(generatedAuthJson).then(function () {
+              return writable.close();
+            });
+          });
+        }).then(function () {
+          setStatus(statusEl, "已保存 auth.json。接着运行安装助手，或手动放到 Codex 配置目录。", "ok");
+        }).catch(function (error) {
+          if (error && error.name === "AbortError") {
+            setStatus(statusEl, "已取消保存。", "");
+            return;
+          }
+          downloadText(generatedAuthJson, "auth.json");
+          setStatus(statusEl, "已开始下载 auth.json 到下载目录。", "ok");
+        });
+      } catch (error) {
+        downloadText(generatedAuthJson, "auth.json");
+        setStatus(statusEl, "已开始下载 auth.json 到下载目录。", "ok");
+      }
+      return;
+    }
+    downloadText(generatedAuthJson, "auth.json");
+    setStatus(statusEl, "已开始下载 auth.json 到下载目录。", "ok");
+  });
+
+  function makeCheckRow(label, value, state) {
+    var row = document.createElement("div");
+    row.className = "check-row";
+    var left = document.createElement("span");
+    left.textContent = label;
+    var right = document.createElement("b");
+    right.textContent = value;
+    if (state) {
+      right.className = state;
+    }
+    row.appendChild(left);
+    row.appendChild(right);
+    return row;
+  }
+
+  document.getElementById("auth-file").addEventListener("change", function (event) {
+    var file = event.target.files && event.target.files[0];
+    var resultEl = document.getElementById("file-result");
+    resultEl.textContent = "";
+    resultEl.className = "status";
+    if (!file) {
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () {
+      setStatus(resultEl, "读取文件失败。", "error");
+    };
+    reader.onload = function () {
+      var auth;
+      try {
+        auth = JSON.parse(String(reader.result));
+      } catch (error) {
+        setStatus(resultEl, "这个文件不是有效的 JSON。", "error");
+        return;
+      }
+      if (!auth || typeof auth !== "object") {
+        setStatus(resultEl, "这个文件内容不是 auth.json 对象。", "error");
+        return;
+      }
+      resultEl.textContent = "";
+      resultEl.className = "status";
+      var list = document.createElement("div");
+      list.className = "check-list";
+
+      var mode = auth.auth_mode || "(未填写)";
+      list.appendChild(makeCheckRow("auth_mode", String(mode), mode === "chatgpt" ? "check-ok" : "check-warn"));
+
+      var tokens = auth.tokens;
+      if (!tokens || typeof tokens !== "object") {
+        if (auth.OPENAI_API_KEY) {
+          list.appendChild(makeCheckRow("凭证类型", "API Key 模式，不是 ChatGPT 登录", "check-warn"));
+        } else {
+          list.appendChild(makeCheckRow("tokens 字段", "缺失", "check-bad"));
+        }
+        resultEl.appendChild(list);
+        return;
+      }
+
+      list.appendChild(makeCheckRow("access_token", tokens.access_token ? "已存在" : "缺失", tokens.access_token ? "check-ok" : "check-bad"));
+      var idToken = tokens.id_token || "";
+      list.appendChild(makeCheckRow("id_token", idToken ? "已存在（JWT）" : "缺失", idToken ? "check-ok" : "check-bad"));
+
+      var payload = decodeJwtPayload(idToken);
+      if (payload) {
+        var authData = payload["https://api.openai.com/auth"] || {};
+        list.appendChild(makeCheckRow("账号", String(payload.email || "(id_token 未包含 email)"), payload.email ? "check-ok" : "check-warn"));
+        list.appendChild(makeCheckRow("计划", String(authData.chatgpt_plan_type || "(未知)").toUpperCase(), authData.chatgpt_plan_type ? "check-ok" : "check-warn"));
+        list.appendChild(makeCheckRow("account_id", String(tokens.account_id || authData.chatgpt_account_id || "(缺失)"), (tokens.account_id || authData.chatgpt_account_id) ? "check-ok" : "check-bad"));
+      } else {
+        list.appendChild(makeCheckRow("id_token 解析", "无法解析为 JWT", "check-bad"));
+      }
+
+      var expiresAt = null;
+      if (tokens.access_token) {
+        var accessPayload = decodeJwtPayload(tokens.access_token);
+        if (accessPayload && accessPayload.exp) {
+          expiresAt = new Date(accessPayload.exp * 1000);
+        }
+      }
+      if (expiresAt) {
+        var remaining = expiresAt.getTime() - Date.now();
+        list.appendChild(makeCheckRow("令牌到期", formatLocalDate(expiresAt) + (remaining > 0 ? "（未过期）" : "（已过期）"), remaining > 0 ? "check-ok" : "check-bad"));
+      } else {
+        list.appendChild(makeCheckRow("令牌到期", "无法从 access_token 读取", "check-warn"));
+      }
+
+      var refreshToken = String(tokens.refresh_token || "");
+      var refreshDesc = refreshToken.length === 0
+        ? "空"
+        : (refreshToken === "placeholder" ? "占位值 placeholder（不能刷新）" : "长度 " + refreshToken.length + "（网页会话导出的通常仍不是 OAuth refresh_token）");
+      var refreshState = refreshToken.length === 0 || refreshToken === "placeholder" ? "check-warn" : "check-ok";
+      list.appendChild(makeCheckRow("refresh_token", refreshDesc, refreshState));
+
+      if (auth.last_refresh) {
+        list.appendChild(makeCheckRow("last_refresh", String(auth.last_refresh), "check-ok"));
+      }
+
+      resultEl.appendChild(list);
+      var note = document.createElement("p");
+      note.className = "fine";
+      note.textContent = "说明：Codex 在 access_token 到期前会尝试刷新令牌。网页会话导出的 auth.json 通常没有真正可用的 refresh_token；刷新失败时重新导出即可。";
+      resultEl.appendChild(note);
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>
