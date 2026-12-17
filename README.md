@@ -1,10 +1,7 @@
 # Codex 认证助手 · 本地版
 
-> 仓库：<https://github.com/Austin-Dream/codex-auth-helper-local>
-> 把已登录的 ChatGPT 网页会话，导出为 Codex 使用的 `auth.json`。
-> 基于 GitHub 开源插件 [zhishile/codex-auth-helper](https://github.com/zhishile/codex-auth-helper)（上游 commit `6325382`，扩展 v1.1.0）做成本地可用的版本。
-> 本地维护：[Austin-Dream](https://github.com/Austin-Dream)；打包时间：2026-12-17。
-
+> 核心功能：
+越过GPT手机验证，无需接码，不需要任何手机！请勿传播，谢谢。
 ## 先看这里
 
 - 这个包**不包含 Codex 客户端本身**，只负责生成 `auth.json`。电脑上需要另装 Codex 客户端或 CLI。
